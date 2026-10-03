@@ -13,7 +13,7 @@ import jwt from 'jsonwebtoken';
 import cookieParser from 'cookie-parser';
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 10000;
 
 app.use(express.json({ limit: '20mb' }));
 app.use(cookieParser());
