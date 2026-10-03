@@ -1,0 +1,12 @@
+{
+  "name": "KrishiMitra",
+  "description": "Your AI Companion from Seed to Harvest - an intelligent digital farming companion for Indian farmers with crop planning, pest scanning, weather insights, mandi prices, voice assistant, and action plans.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

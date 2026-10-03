@@ -1,0 +1,277 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  FARMER
+  FAMILY_MEMBER
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  role         UserRole       @default(FARMER)
+  status       AccountStatus  @default(ACTIVE)
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  profile      FarmerProfile?
+
+  cropScans      CropScan[]
+  expenses       Expense[]
+  calendarTasks  CalendarTask[]
+  farmingHistory FarmingHistory[]
+  familyMembers  FamilyMember[]
+  notifications  Notification[]
+  adminAuditLogs AdminAuditLog[]  @relation("AdminAuditActor")
+
+  @@map("users")
+}
+
+model FarmerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique @map("user_id")
+  fullName    String   @map("full_name")
+  mobile      String?
+  state       String?
+  district    String?
+  village     String?
+  landArea    Decimal? @map("land_area") @db.Decimal(10, 2)
+  soilType    String?  @map("soil_type")
+  irrigation  String?
+  currentCrop String?  @map("current_crop")
+  cropStage   String?  @map("crop_stage")
+  language    String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("farmer_profiles")
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Crop {
+  id                  String   @id @default(cuid())
+  name                String   @unique
+  localName           String?
+  scientificName      String?
+  category            String?
+  season              String?
+  durationDays        String?
+  description         String?
+  suitableSoil        String?
+  climate             String?
+  waterRequirement    String?
+  nutrientRequirement String?
+  commonDiseases      String[] @default([])
+  expectedYield       String?
+  agronomyTips        String[] @default([])
+  imageUrl            String?
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  cropScans    CropScan[]
+  marketPrices MarketPrice[]
+
+  @@map("crops")
+}
+
+model CropScan {
+  id              String   @id @default(cuid())
+  userId          String
+  cropId          String?
+  detectedCrop    String?
+  detectedDisease String?
+  confidence      Decimal? @db.Decimal(5, 2)
+  imageUrl        String?
+  recommendations String?
+  result          Json?
+  scannedAt       DateTime @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  crop Crop? @relation(fields: [cropId], references: [id], onDelete: SetNull)
+
+  @@index([userId, scannedAt])
+  @@map("crop_scans")
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  userId      String
+  category    String
+  amount      Decimal  @db.Decimal(12, 2)
+  description String?
+  cropName    String?
+  spentAt     DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, spentAt])
+  @@map("expenses")
+}
+
+model CalendarTask {
+  id              String       @id @default(cuid())
+  userId          String
+  title           String
+  description     String?
+  crop            String       @default("")
+  stage           String       @default("")
+  category        String       @default("General")
+  reminderEnabled Boolean      @default(false)
+  dueAt           DateTime
+  status          TaskStatus   @default(PENDING)
+  priority        TaskPriority @default(MEDIUM)
+  completedAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dueAt])
+  @@map("calendar_tasks")
+}
+
+model FarmingHistory {
+  id            String    @id @default(cuid())
+  userId        String
+  cropName      String?
+  season        String?
+  year          Int?
+  area          Decimal?  @db.Decimal(10, 2)
+  yieldQuantity Decimal?  @db.Decimal(12, 2)
+  yieldUnit     String?
+  startDate     DateTime?
+  endDate       DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  activityDate DateTime?
+  activityType String?
+  title        String?
+  description  String?
+  cost         Decimal? @db.Decimal(12, 2)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, year])
+  @@map("farming_history")
+}
+
+model FamilyMember {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  relationship  String
+  mobile        String?
+  canViewFarm   Boolean  @default(false)
+  canManageFarm Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("family_members")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String    @default("GENERAL")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model GovernmentScheme {
+  id                String   @id
+  name              String
+  shortName         String?
+  hindiName         String?
+  category          String
+  eligibility       String[]
+  benefits          String
+  requiredDocuments String[]
+  documentsRequired String[]
+  officialLink      String?
+  officialUrl       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("government_schemes")
+}
+
+model MarketPrice {
+  id              String   @id @default(cuid())
+  cropId          String?
+  cropName        String
+  marketName      String
+  district        String?
+  state           String?
+  pricePerQuintal Decimal  @db.Decimal(12, 2)
+  observedAt      DateTime @default(now())
+  source          String?
+  createdAt       DateTime @default(now())
+
+  crop Crop? @relation(fields: [cropId], references: [id], onDelete: SetNull)
+
+  @@index([cropName, observedAt])
+  @@index([state, district])
+  @@map("market_prices")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  actor User @relation("AdminAuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@map("admin_audit_logs")
+}
