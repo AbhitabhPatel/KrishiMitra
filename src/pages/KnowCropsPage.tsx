@@ -51,7 +51,7 @@ export const KnowCropsPage: React.FC = () => {
 
     const q = searchQuery.toLowerCase();
 
-    const soilMatch = (crop.suitableSoil ?? []).some((soil) =>
+    const soilMatch = getSuitableSoils(crop.suitableSoil).some((soil) =>
       soil.toLowerCase().includes(q)
     );
 
@@ -243,4 +243,15 @@ export const KnowCropsPage: React.FC = () => {
       </div>
     </div>
   );
+};
+const getSuitableSoils = (
+  value: string[] | string | null | undefined
+): string[] => {
+  if (Array.isArray(value)) return value;
+
+  if (typeof value === 'string') {
+    return value.split(',').map((soil) => soil.trim()).filter(Boolean);
+  }
+
+  return [];
 };
