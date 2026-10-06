@@ -26,6 +26,7 @@ import {
   createNotificationApi,
   markNotificationReadApi,
   markAllNotificationsReadApi,
+  fetchWeatherApi,
 } from '../services/api';
 
 import {
@@ -108,7 +109,7 @@ export const FarmDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [weather] = useState<WeatherData>(DEFAULT_WEATHER_DATA);
+  const [weather, setWeather] = useState<WeatherData>(DEFAULT_WEATHER_DATA);
 
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
 
@@ -119,37 +120,81 @@ export const FarmDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setFamilyMembers((prev) => [...prev, savedMember]);
   };
 
-  <button
-    onClick={() =>
+  const evaluateWeatherEmergency = (weatherData: WeatherData) => {
+    const temperature = weatherData.currentTemp;
+    const windSpeed = weatherData.windSpeed;
+    const condition = weatherData.condition.toLowerCase();
+    const location = weatherData.location;
+
+    // Heatwave
+    if (temperature >= 40) {
+      triggerEmergencyAlert({
+        active: true,
+        type: 'Heatwave',
+        severity: temperature >= 45 ? 'Critical Red Alert' : 'High Alert',
+        headline: `Extreme heat alert: ${Math.round(temperature)}°C temperature recorded in ${location}.`,
+        guidance: [
+          'Avoid field work during peak afternoon heat.',
+          'Provide sufficient drinking water for workers and livestock.',
+          'Irrigate crops according to soil moisture and crop requirements.',
+          'Monitor crops for heat stress and wilting.',
+        ],
+        issuedAt: new Date().toISOString(),
+      });
+
+      return;
+    }
+
+    // Storm / high wind
+    if (
+      windSpeed >= 17.2 ||
+      condition.includes('storm')
+    ) {
+      triggerEmergencyAlert({
+        active: true,
+        type: 'Storm',
+        severity: windSpeed >= 25 ? 'Critical Red Alert' : 'High Alert',
+        headline: `Strong wind conditions detected in ${location}.`,
+        guidance: [
+          'Secure loose equipment and agricultural structures.',
+          'Support tall crops to reduce wind lodging.',
+          'Avoid spraying pesticides or fertilizers during strong winds.',
+          'Move harvested produce to a safe covered location.',
+        ],
+        issuedAt: new Date().toISOString(),
+      });
+
+      return;
+    }
+
+    // Heavy rain / thunderstorm
+    if (
+      condition.includes('thunderstorm') ||
+      condition.includes('rain')
+    ) {
       triggerEmergencyAlert({
         active: true,
         type: 'Heavy Rain',
-        severity: 'Warning',
-        headline: 'Test emergency alert for notification testing',
+        severity: condition.includes('thunderstorm')
+          ? 'High Alert'
+          : 'Warning',
+        headline: `Rainfall conditions detected in ${location}.`,
         guidance: [
-          'This is a test alert.',
-          'No real weather emergency is being reported.',
+          'Postpone pesticide and fertilizer spraying during rainfall.',
+          'Ensure field drainage channels are clear.',
+          'Protect harvested produce, seeds, and fertilizers from moisture.',
+          'Monitor fields for waterlogging.',
         ],
         issuedAt: new Date().toISOString(),
-      })
-    }
-  >
-    Test Emergency Alert
-  </button>
+      });
 
-  const [emergencyAlert, setEmergencyAlert] = useState<EmergencyAlertData | null>({
-    active: true,
-    type: 'Heavy Rain',
-    severity: 'High Alert',
-    headline: 'Heavy Rainfall & High Wind Gusts (40-50 km/h) Expected in District Within 36 Hours',
-    guidance: [
-      'Postpone any chemical pesticide or fertilizer foliar spray immediately.',
-      'Clear drainage furrows and ensure field bund outlets are unclogged.',
-      'Tie and stake tall crops (maize, tomato, sugarcane) to prevent wind lodging.',
-      'Store harvested produce, seeds, and fertilizer bags on elevated dry platforms.'
-    ],
-    issuedAt: '2 hours ago by IMD Agro-Met Advisory',
-  });
+      
+    }
+  };
+
+
+  const [emergencyAlert, setEmergencyAlert] =
+    useState<EmergencyAlertData | null>(null);
 
   // Initial load
   useEffect(() => {
@@ -180,6 +225,33 @@ export const FarmDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       .catch((error) => {
         console.error('Failed to load expenses:', error);
       });
+
+    fetchWeatherApi()
+      .then((weatherData) => {
+        const normalizedWeather: WeatherData = {
+          location: `${weatherData.location.name}, ${weatherData.location.country}`,
+          currentTemp: weatherData.current.temperature,
+          feelsLike: weatherData.current.feelsLike,
+          condition: weatherData.current.description,
+          humidity: weatherData.current.humidity,
+          rainProbability: 0,
+          windSpeed: weatherData.current.windSpeed,
+          uvIndex: 0,
+          sunrise: '',
+          sunset: '',
+          agroAdvice: '',
+          dailyForecast: [],
+          alerts: [],
+          forecast: weatherData.forecast ?? [],
+        };
+
+        setWeather(normalizedWeather);
+        evaluateWeatherEmergency(normalizedWeather);
+      })
+      .catch((error) => {
+        console.warn('Failed to load weather:', error);
+      });
+
 
     fetchNotificationsApi()
       .then(setNotifications)
@@ -352,6 +424,15 @@ export const FarmDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const triggerEmergencyAlert = async (alert: EmergencyAlertData) => {
     setEmergencyAlert(alert);
+
+    // Prevent duplicate notifications for the same active alert
+    if (
+      emergencyAlert?.active &&
+      emergencyAlert.type === alert.type &&
+      emergencyAlert.headline === alert.headline
+    ) {
+      return;
+    }
 
     try {
       const notification = await createNotificationApi({

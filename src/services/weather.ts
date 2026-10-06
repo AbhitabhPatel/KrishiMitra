@@ -1,54 +1,157 @@
-import { WeatherData } from '../types';
-import { DEFAULT_WEATHER_DATA } from '../constants/cropsData';
+const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
 
-export async function fetchWeatherData(district: string = 'Ludhiana', state: string = 'Punjab'): Promise<WeatherData> {
-  // Can connect to OpenWeather / IMD API when key provided in .env
-  return {
-    ...DEFAULT_WEATHER_DATA,
-    location: `${district}, ${state}`,
-  };
+export interface WeatherData {
+    location: {
+        name: string;
+        country: string;
+        latitude: number;
+        longitude: number;
+    };
+
+    current: {
+        temperature: number;
+        feelsLike: number;
+        humidity: number;
+        pressure: number;
+        windSpeed: number;
+        description: string;
+        condition: string;
+        icon: string;
+    };
+
+    forecast: WeatherForecastDay[];
 }
 
-export interface WaterPlannerStats {
-  rainProbabilityNext48h: number;
-  cropDailyWaterNeedMm: number;
-  recommendedNextIrrigationDate: string;
-  daysUntilNextIrrigation: number;
-  soilMoisturePercentage: number;
-  status: 'Optimal' | 'Moisture Depleting' | 'Critical Stress' | 'Excess Water';
-  waterSavingTips: string[];
+export interface WeatherForecastDay {
+    day: string;
+    date: string;
+    maxTemp: number;
+    minTemp: number;
+    rainProb: number;
+    condition: string;
 }
 
-export function calculateWaterPlannerStats(
-  crop: string = 'Wheat',
-  cropStage: string = 'Tillering',
-  lastIrrigationDaysAgo: number = 6
-): WaterPlannerStats {
-  const isWheat = crop.toLowerCase().includes('wheat');
-  const isPaddy = crop.toLowerCase().includes('paddy') || crop.toLowerCase().includes('rice');
-
-  let daysUntil = Math.max(0, (isPaddy ? 3 : 8) - lastIrrigationDaysAgo);
-  let moisture = Math.max(20, 85 - lastIrrigationDaysAgo * 7);
-
-  let status: WaterPlannerStats['status'] = 'Optimal';
-  if (moisture < 45) status = 'Critical Stress';
-  else if (moisture < 65) status = 'Moisture Depleting';
-
-  const nextDate = new Date();
-  nextDate.setDate(nextDate.getDate() + daysUntil);
-
-  return {
-    rainProbabilityNext48h: 12,
-    cropDailyWaterNeedMm: isPaddy ? 8.5 : 3.8,
-    recommendedNextIrrigationDate: nextDate.toISOString().split('T')[0],
-    daysUntilNextIrrigation: daysUntil,
-    soilMoisturePercentage: moisture,
-    status,
-    waterSavingTips: [
-      'Adopt Alternate Wetting and Drying (AWD) or Drip/Micro-sprinkler to save 30-40% water.',
-      'Irrigate during early morning or evening to curtail evaporation by up to 22%.',
-      'Apply straw or stubble mulching in row spacing to retain root zone humidity.',
-      'Use border strip or laser leveled basins for uniform moisture distribution.'
-    ],
-  };
+interface OpenWeatherForecastItem {
+    dt_txt: string;
+    main: {
+        temp: number;
+    };
+    weather?: {
+        main: string;
+        description: string;
+    }[];
+    pop?: number;
 }
+
+interface OpenWeatherForecastResponse {
+    list: OpenWeatherForecastItem[];
+}
+
+export async function fetchCurrentWeather(
+    city: string = "Prayagraj"
+): Promise<WeatherData> {
+    if (!OPENWEATHER_API_KEY) {
+        throw new Error("OPENWEATHER_API_KEY is not configured");
+    }
+
+    const url =
+        `https://api.openweathermap.org/data/2.5/weather` +
+        `?lat=25.4358` +
+        `&lon=81.8463` +
+        `&appid=${OPENWEATHER_API_KEY}` +
+        `&units=metric`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        const errorText = await response.text();
+
+        throw new Error(
+            `OpenWeather API error (${response.status}): ${errorText}`
+        );
+    }
+
+    const data = await response.json();
+
+    const forecastUrl =
+        `https://api.openweathermap.org/data/2.5/forecast` +
+        `?lat=${data.coord.lat}` +
+        `&lon=${data.coord.lon}` +
+        `&appid=${OPENWEATHER_API_KEY}` +
+        `&units=metric`;
+
+    const forecastResponse = await fetch(forecastUrl);
+
+    if (!forecastResponse.ok) {
+        const errorText = await forecastResponse.text();
+
+        throw new Error(
+            `OpenWeather forecast API error (${forecastResponse.status}): ${errorText}`
+        );
+    }
+
+    const forecastData =
+        (await forecastResponse.json()) as OpenWeatherForecastResponse;
+
+    const groupedForecast: Record<string, typeof forecastData.list> = {};
+
+    for (const item of forecastData.list) {
+        const date = item.dt_txt.split(" ")[0];
+
+        if (!groupedForecast[date]) {
+            groupedForecast[date] = [];
+        }
+
+        groupedForecast[date].push(item);
+    }
+
+    const forecast = Object.entries(groupedForecast)
+        .slice(0, 5)
+        .map(([date, entries]) => {
+            const temperatures = entries.map((item) => item.main.temp);
+
+            const rainProbabilities = entries.map(
+                (item) => (item.pop ?? 0) * 100
+            );
+
+            const dateObject = new Date(`${date}T12:00:00`);
+
+            return {
+                day: dateObject.toLocaleDateString("en-IN", {
+                    weekday: "short",
+                }),
+                date: dateObject.toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                }),
+                maxTemp: Math.round(Math.max(...temperatures)),
+                minTemp: Math.round(Math.min(...temperatures)),
+                rainProb: Math.round(Math.max(...rainProbabilities)),
+                condition: entries[0]?.weather?.[0]?.main ?? "Unknown",
+            };
+        });
+
+
+            return {
+                location: {
+                    name: data.name,
+                    country: data.sys.country,
+                    latitude: data.coord.lat,
+                    longitude: data.coord.lon,
+                },
+
+                current: {
+                    temperature: data.main.temp,
+                    feelsLike: data.main.feels_like,
+                    humidity: data.main.humidity,
+                    pressure: data.main.pressure,
+                    windSpeed: data.wind.speed,
+                    description: data.weather?.[0]?.description ?? "",
+                    condition: data.weather?.[0]?.main ?? "",
+                    icon: data.weather?.[0]?.icon ?? "",
+                },
+
+                forecast,
+            };
+        }
+

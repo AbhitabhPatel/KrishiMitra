@@ -21,7 +21,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useFarmData } from '../contexts/FarmDataContext';
-import { calculateWaterPlannerStats } from '../services/weather';
+import { calculateWaterPlannerStats } from '../services/waterPlanner';
 import { speechService } from '../services/speech';
 
 interface DashboardPageProps {

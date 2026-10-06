@@ -466,9 +466,12 @@ export const DEFAULT_WEATHER_DATA: WeatherData = {
     { day: 'Fri', date: '25 Sep', tempMax: 30, tempMin: 19, condition: 'Clear Sky', icon: 'Sun', rainProbability: 10, humidity: 55, windSpeed: 10 },
     { day: 'Sat', date: '26 Sep', tempMax: 32, tempMin: 20, condition: 'Sunny', icon: 'Sun', rainProbability: 10, humidity: 52, windSpeed: 9 }
   ],
+ 
   alerts: [
     'No severe weather warning in your district. Morning dew will evaporate by 8:30 AM.'
-  ]
+  ],
+
+  forecast: [],
 };
 
 export const DEFAULT_ACTION_PLANS: ActionPlanTask[] = [

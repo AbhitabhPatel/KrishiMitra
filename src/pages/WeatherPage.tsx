@@ -16,10 +16,17 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useFarmData } from '../contexts/FarmDataContext';
 
+
+
 export const WeatherPage: React.FC = () => {
   const { t } = useLanguage();
   const { farmerProfile } = useAuth();
-  const { weather, emergencyAlert } = useFarmData();
+  const {
+    weather,
+    emergencyAlert,
+    triggerEmergencyAlert,
+    dismissEmergencyAlert,
+  } = useFarmData();
 
   const agroAdvisories = [
     {
@@ -67,6 +74,50 @@ export const WeatherPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="flex justify-end mb-4">
+        <button
+          type="button"
+          onClick={() =>
+            triggerEmergencyAlert({
+              active: true,
+              type: 'Heavy Rain',
+              severity: 'Warning',
+              headline: 'Test emergency alert for notification testing',
+              guidance: [
+                'This is a test alert.',
+                'No real weather emergency is being reported.',
+              ],
+              issuedAt: new Date().toISOString(),
+            })
+          }
+          className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors"
+        >
+          Trigger Emergency Alert
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() =>
+          triggerEmergencyAlert({
+            active: true,
+            type: 'Heatwave',
+            severity: 'Critical Red Alert',
+            headline: 'Extreme heat alert: 45°C temperature detected.',
+            guidance: [
+              'Avoid field work during peak afternoon heat.',
+              'Provide sufficient drinking water for workers and livestock.',
+              'Irrigate crops according to soil moisture and crop requirements.',
+              'Monitor crops for heat stress and wilting.',
+            ],
+            issuedAt: new Date().toISOString(),
+          })
+        }
+        className="px-4 py-2 rounded-xl bg-orange-600 text-white font-bold hover:bg-orange-700 transition-colors"
+      >
+        Test Heatwave Alert
+      </button>
+
       {/* Emergency Alert Warning if Active */}
       {emergencyAlert?.active && (
         <div className="p-5 rounded-3xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 shadow-xs space-y-3">
@@ -87,6 +138,7 @@ export const WeatherPage: React.FC = () => {
                 <span>{g}</span>
               </p>
             ))}
+
           </div>
         </div>
       )}
@@ -161,7 +213,7 @@ export const WeatherPage: React.FC = () => {
           </h3>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-center text-xs">
-            {weather.forecast.map((day, idx) => (
+            {weather.forecast?.map((day, idx) => (
               <div
                 key={idx}
                 className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-700 hover:border-emerald-500 transition-colors"
@@ -197,22 +249,20 @@ export const WeatherPage: React.FC = () => {
           {agroAdvisories.map((item, idx) => (
             <div
               key={idx}
-              className={`p-4 rounded-2xl border ${
-                item.safe
-                  ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
-                  : 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60'
-              }`}
+              className={`p-4 rounded-2xl border ${item.safe
+                ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
+                : 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60'
+                }`}
             >
               <div className="flex items-center justify-between mb-1.5">
                 <span className="font-bold text-stone-900 dark:text-stone-100">
                   {item.operation}
                 </span>
                 <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1 ${
-                    item.safe
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'
-                  }`}
+                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1 ${item.safe
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'
+                    }`}
                 >
                   {item.safe ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                   {item.status}

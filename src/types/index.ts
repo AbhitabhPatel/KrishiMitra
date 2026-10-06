@@ -205,6 +205,14 @@ export interface WeatherData {
   agroAdvice: string;
   dailyForecast: WeatherDay[];
   alerts?: string[];
+
+  forecast: {
+    day: string;
+    date: string;
+    maxTemp: number;
+    minTemp: number;
+    rainProb: number;
+  }[];
 }
 
 export interface MandiPriceItem {

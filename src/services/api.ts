@@ -2,6 +2,35 @@ import { FarmerProfile, ExpenseRecord, CropScanReport, CalendarTask, FarmingHist
 
 const API_BASE_URL = '';
 
+export interface WeatherApiData {
+  location: {
+    name: string;
+    country: string;
+    latitude: number;
+    longitude: number;
+  };
+
+  current: {
+    temperature: number;
+    feelsLike: number;
+    humidity: number;
+    pressure: number;
+    windSpeed: number;
+    description: string;
+    condition: string;
+    icon: string;
+  };
+
+  forecast: {
+    day: string;
+    date: string;
+    maxTemp: number;
+    minTemp: number;
+    rainProb: number;
+    condition: string;
+  }[];
+}
+
 export interface CropRecord {
   id: string;
   name: string;
@@ -546,3 +575,43 @@ export const markAllNotificationsReadApi = async (): Promise<void> => {
     throw new Error('Failed to mark all notifications as read');
   }
 };
+
+
+export interface WeatherData {
+  location: {
+    name: string;
+    country: string;
+    latitude: number;
+    longitude: number;
+  };
+
+  current: {
+    temperature: number;
+    feelsLike: number;
+    humidity: number;
+    pressure: number;
+    windSpeed: number;
+    description: string;
+    condition: string;
+    icon: string;
+  };
+}
+
+export async function fetchWeatherApi(
+  city: string = "Prayagraj"
+): Promise<WeatherApiData> {
+  const response = await fetch(
+    `/api/weather?city=${encodeURIComponent(city)}`,
+    {
+      credentials: "include",
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to fetch weather");
+  }
+
+  return result.data;
+}

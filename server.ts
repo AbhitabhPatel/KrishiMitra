@@ -1,12 +1,15 @@
+import dotenv from 'dotenv';
+dotenv.config({ override: true });
+
 import express from 'express';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 
-import dotenv from 'dotenv';
-dotenv.config({ override: true });
 
 import { Prisma, PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
+
+import { fetchCurrentWeather } from "./src/services/weather";
 
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -2568,6 +2571,31 @@ app.patch('/api/calendar-tasks/:id', async (req, res) => {
   }
 });
 
+app.get("/api/weather", async (req, res) => {
+  try {
+    const city =
+      typeof req.query.city === "string"
+        ? req.query.city
+        : "Prayagraj";
+
+    const weather = await fetchCurrentWeather(city);
+
+    res.json({
+      success: true,
+      data: weather,
+    });
+  } catch (error) {
+    console.error("Weather API error:", error);
+
+    res.status(500).json({
+      success: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to fetch weather",
+    });
+  }
+});
 
 // ---------------- VITE / SERVER INITIALIZATION ----------------
 async function startServer() {

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import { calculateWaterPlannerStats } from '../services/weather';
+import { calculateWaterPlannerStats } from '../services/waterPlanner';
 
 export const WaterPlannerPage: React.FC = () => {
   const { t } = useLanguage();
