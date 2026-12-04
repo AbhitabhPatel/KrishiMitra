@@ -57,6 +57,7 @@ export interface ActionPlanTask {
   scientificExplanation?: string;
   recommendedAction?: string;
   stepByStepGuidance?: string[];
+  stepByStepGuide?: string[];
   bestTime?: string;
   bestTimeToPerform?: string;
   shortSummary: string;

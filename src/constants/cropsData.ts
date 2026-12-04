@@ -478,6 +478,7 @@ export const DEFAULT_ACTION_PLANS: ActionPlanTask[] = [
   {
     id: 'act-1',
     title: 'Schedule Crown Root Irrigation',
+    category: 'Irrigation',
     priority: 'High',
     status: 'Recommended',
     icon: 'Droplets',
@@ -498,6 +499,7 @@ export const DEFAULT_ACTION_PLANS: ActionPlanTask[] = [
   {
     id: 'act-2',
     title: 'Apply First Split Urea with Zinc',
+    category: 'Fertilizer',
     priority: 'Medium',
     status: 'Upcoming',
     icon: 'Sprout',
@@ -517,6 +519,7 @@ export const DEFAULT_ACTION_PLANS: ActionPlanTask[] = [
   {
     id: 'act-3',
     title: 'Scout for Yellow Rust & Aphids',
+    category: 'Pest Control',
     priority: 'Medium',
     status: 'Monitoring',
     icon: 'Bug',
@@ -536,6 +539,7 @@ export const DEFAULT_ACTION_PLANS: ActionPlanTask[] = [
   {
     id: 'act-4',
     title: 'Market Intelligence: Check Mandi Rates',
+    category: 'General',
     priority: 'Low',
     status: 'Opportunity',
     icon: 'TrendingUp',

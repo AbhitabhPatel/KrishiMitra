@@ -36,7 +36,7 @@ export const ActionPlanModal: React.FC<ActionPlanModalProps> = ({
       : 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900';
 
   const handleSpeakDetails = () => {
-  const steps = task.stepByStepGuidance ?? [];
+  const steps = task.stepByStepGuidance ?? task.stepByStepGuide ?? task.stepByStepInstructions ?? [];
 
   const speechText = [
     task.title,
@@ -61,7 +61,7 @@ export const ActionPlanModal: React.FC<ActionPlanModalProps> = ({
                 {task.priority} Priority
               </span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-stone-200/70 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
-                {task.category}
+                {task.category || 'General'}
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-extrabold text-stone-900 dark:text-stone-100">
@@ -133,7 +133,7 @@ export const ActionPlanModal: React.FC<ActionPlanModalProps> = ({
                 <Clock className="w-3.5 h-3.5 text-emerald-600" /> Best Time to Perform
               </span>
               <p className="font-semibold text-stone-900 dark:text-stone-100">
-                {task.bestTimeToPerform}
+                {task.bestTimeToPerform || task.bestTime || 'As scheduled'}
               </p>
             </div>
           </div>
@@ -145,7 +145,7 @@ export const ActionPlanModal: React.FC<ActionPlanModalProps> = ({
               <h3>Step-by-Step Field Execution</h3>
             </div>
             <div className="space-y-2 pl-5">
-              {(task.stepByStepGuidance ?? task.stepByStepInstructions ?? []).map((step, idx) => (
+              {(task.stepByStepGuidance ?? task.stepByStepGuide ?? task.stepByStepInstructions ?? []).map((step, idx) => (
                 <div key={idx} className="flex items-start gap-2.5 text-stone-700 dark:text-stone-300">
                   <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
@@ -172,7 +172,7 @@ export const ActionPlanModal: React.FC<ActionPlanModalProps> = ({
                 <AlertTriangle className="w-3.5 h-3.5 text-red-600" /> Risk If Ignored
               </span>
               <p className="text-stone-700 dark:text-stone-300 leading-relaxed">
-                {task.riskIfIgnored}
+                {task.riskIfIgnored || task.estimatedRiskIfIgnored || 'Follow guidance to avoid yield impact.'}
               </p>
             </div>
           </div>

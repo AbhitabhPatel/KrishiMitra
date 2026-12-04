@@ -37,7 +37,8 @@ export const ActionPlanPage: React.FC = () => {
   const priorities = ['All', 'High', 'Medium', 'Low'];
 
   const filteredTasks = actionPlans.filter((task) => {
-    const matchesCat = categoryFilter === 'All' || task.category.toLowerCase().includes(categoryFilter.toLowerCase());
+    const taskCategory = (task.category ?? '').toLowerCase();
+    const matchesCat = categoryFilter === 'All' || taskCategory.includes(categoryFilter.toLowerCase());
     const matchesPriority = priorityFilter === 'All' || task.priority === priorityFilter;
     return matchesCat && matchesPriority;
   });
@@ -141,7 +142,12 @@ export const ActionPlanPage: React.FC = () => {
 
       {/* Task Cards List */}
       <div className="space-y-3">
-        {filteredTasks.map((task) => (
+        {filteredTasks.length === 0 ? (
+          <div className="p-8 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-center text-xs text-stone-500 dark:text-stone-400">
+            No action plan tasks match the selected category or priority filter.
+          </div>
+        ) : (
+          filteredTasks.map((task) => (
           <div
             key={task.id}
             className={`p-5 rounded-3xl border transition-all ${
@@ -180,10 +186,10 @@ export const ActionPlanPage: React.FC = () => {
                       {task.priority} Priority
                     </span>
                     <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                      {task.category}
+                      {task.category || 'General'}
                     </span>
                     <span className="text-xs text-stone-400 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-emerald-600" /> {task.bestTimeToPerform}
+                      <Clock className="w-3.5 h-3.5 text-emerald-600" /> {task.bestTimeToPerform || task.bestTime || 'As scheduled'}
                     </span>
                   </div>
 
@@ -220,7 +226,8 @@ export const ActionPlanPage: React.FC = () => {
               </div>
             </div>
           </div>
-        ))}
+        ))
+        )}
       </div>
     </div>
   );

@@ -337,6 +337,7 @@ app.post('/api/action-plan', async (req, res) => {
           {
             id: 'act-1',
             title: 'Schedule Crown Root Irrigation',
+            category: 'Irrigation',
             priority: 'High',
             status: 'Recommended',
             icon: 'Droplets',
@@ -357,6 +358,7 @@ app.post('/api/action-plan', async (req, res) => {
           {
             id: 'act-2',
             title: 'Apply First Split Urea with Zinc',
+            category: 'Fertilizer',
             priority: 'Medium',
             status: 'Upcoming',
             icon: 'Sprout',
@@ -376,6 +378,7 @@ app.post('/api/action-plan', async (req, res) => {
           {
             id: 'act-3',
             title: 'Scout for Yellow Rust & Aphids',
+            category: 'Pest Control',
             priority: 'Medium',
             status: 'Monitoring',
             icon: 'Bug',
@@ -395,6 +398,7 @@ app.post('/api/action-plan', async (req, res) => {
           {
             id: 'act-4',
             title: 'Market Intelligence: Check Mandi Rates',
+            category: 'General',
             priority: 'Low',
             status: 'Opportunity',
             icon: 'TrendingUp',
@@ -428,6 +432,7 @@ Generate exactly 4 high-priority daily farm action plan items for a farmer with:
 Return a JSON object with key "tasks" containing an array of 4 items with fields:
 - id: string
 - title: string
+- category: "Fertilizer" | "Irrigation" | "Pest Control" | "Soil Preparation" | "Harvest" | "General"
 - priority: "High" | "Medium" | "Low"
 - status: string ("Recommended", "Upcoming", "Monitoring", "Opportunity")
 - icon: string ("Droplets", "Sprout", "Bug", "TrendingUp", "ShieldAlert")
