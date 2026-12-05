@@ -5,6 +5,23 @@ import express from 'express';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 
+import cors from 'cors';
+
+const app = express();
+app.set('trust proxy', 1); // Required behind Render's HTTPS proxy for secure cookies
+
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  process.env.FRONTEND_URL, // Set this in Render to your https://your-app.vercel.app URL
+].filter(Boolean) as string[];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  })
+);
 
 import { Prisma, PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
@@ -15,7 +32,6 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import cookieParser from 'cookie-parser';
 
-const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '20mb' }));
@@ -829,10 +845,12 @@ const getJwtSecret = (): string => {
   return secret;
 };
 
+const isProd = process.env.NODE_ENV === 'production';
+
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
+  secure: isProd,
+  sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
   path: '/',
 };
 

@@ -1,6 +1,19 @@
 import { FarmerProfile, ExpenseRecord, CropScanReport, CalendarTask, FarmingHistoryItem, FamilyMember } from '../types';
 
-const API_BASE_URL = '';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+async function apiFetch(path: string, options: RequestInit = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    credentials: 'include', // Required for cross-domain cookies between Vercel and Render
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+  return response;
+}
 
 export interface WeatherApiData {
   location: {
