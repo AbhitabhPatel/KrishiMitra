@@ -13,12 +13,21 @@ app.set('trust proxy', 1); // Required behind Render's HTTPS proxy for secure co
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
-  process.env.FRONTEND_URL, // Set this in Render to your https://your-app.vercel.app URL
+  process.env.FRONTEND_URL?.replace(/\/$/, ''),
 ].filter(Boolean) as string[];
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/$/, '');
+      const isAllowedStatic = allowedOrigins.includes(normalized);
+      const isVercelApp = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized);
+      if (isAllowedStatic || isVercelApp) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Not allowed by CORS: ${origin}`));
+    },
     credentials: true,
   })
 );
