@@ -86,7 +86,7 @@ interface ApiResponse<T> {
 }
 
 async function getData<T>(endpoint: string): Promise<T[]> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`);
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {credentials: 'include',});
 
   if (!response.ok) {
     throw new Error(`API request failed: ${response.status}`);
@@ -244,7 +244,7 @@ export async function sendAIChatMessage(
 export const saveFarmerProfile = async (
   updated: Partial<FarmerProfile>
 ): Promise<FarmerProfile> => {
-  const response = await fetch('/api/farmer-profile', {
+  const response = await fetch(`${API_BASE_URL}/api/farmer-profile`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -263,7 +263,7 @@ export const saveFarmerProfile = async (
 };
 
 export const fetchExpenses = async (): Promise<ExpenseRecord[]> => {
-  const response = await fetch('/api/expenses', {
+  const response = await fetch(`${API_BASE_URL}/api/expenses`, {
     method: 'GET',
     credentials: 'include',
   });
@@ -280,7 +280,7 @@ export const fetchExpenses = async (): Promise<ExpenseRecord[]> => {
 export const addExpense = async (
   expense: Omit<ExpenseRecord, 'id'> & { cropName?: string }
 ): Promise<ExpenseRecord> => {
-  const response = await fetch('/api/expenses', {
+  const response = await fetch(`${API_BASE_URL}/api/expenses`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -393,7 +393,7 @@ export const saveFarmingHistoryRecord = async (
 
 
 export const fetchCropScans = async (): Promise<CropScanReport[]> => {
-  const response = await fetch('/api/crop-scans', {
+  const response = await fetch(`${API_BASE_URL}/api/crop-scans`, {
     method: 'GET',
     credentials: 'include',
   });
@@ -410,7 +410,7 @@ export const fetchCropScans = async (): Promise<CropScanReport[]> => {
 export const saveCropScanReport = async (
   report: CropScanReport
 ): Promise<CropScanReport> => {
-  const response = await fetch('/api/crop-scans', {
+  const response = await fetch(`${API_BASE_URL}/api/crop-scans`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
@@ -614,7 +614,7 @@ export async function fetchWeatherApi(
   city: string = "Prayagraj"
 ): Promise<WeatherApiData> {
   const response = await fetch(
-    `/api/weather?city=${encodeURIComponent(city)}`,
+    `${API_BASE_URL}/api/weather?city=${encodeURIComponent(city)}`,
     {
       credentials: "include",
     }
